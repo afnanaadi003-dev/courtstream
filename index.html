@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="wimbledon">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourtStream — Tennis Video &amp; Rally Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ============================================================
+       4 TENNIS COURT SURFACE THEMES
+       1. wimbledon (Grass: Green, White & Gold)
+       2. clay (Roland-Garros: Terracotta Red-Orange & Cream)
+       3. usopen (Hard Court: Royal Blue & Electric Yellow)
+       4. midnight (Dark Mode: Slate & Neon Tennis Ball Yellow)
+    ============================================================ */
+    :root, [data-theme="wimbledon"] {
+      --bg-page: #f4f8f5;
+      --bg-surface: #ffffff;
+      --bg-soft: #e8f1eb;
+      --bg-hover: #ddeae1;
+      --text-main: #0f2618;
+      --text-muted: #4b6355;
+      --accent: #0f6b3a;
+      --accent-hover: #0a522c;
+      --accent-2: #d4a017;
+      --accent-contrast: #ffffff;
+      --border: #d0e0d6;
+      --court-primary: #1a7a42;
+      --court-outer: #0f4c29;
+    }
+
+    [data-theme="clay"] {
+      --bg-page: #fcf6f2;
+      --bg-surface: #ffffff;
+      --bg-soft: #f5e6dc;
+      --bg-hover: #ecd8ca;
+      --text-main: #2d1810;
+      --text-muted: #6e4f42;
+      --accent: #c84b28;
+      --accent-hover: #a83c1e;
+      --accent-2: #0f5c3e;
+      --accent-contrast: #ffffff;
+      --border: #e6d1c3;
+      --court-primary: #cc5834;
+      --court-outer: #9c3b1e;
+    }
+
+    [data-theme="usopen"] {
+      --bg-page: #f2f6fc;
+      --bg-surface: #ffffff;
+      --bg-soft: #e3ecf8;
+      --bg-hover: #d4e2f4;
+      --text-main: #0d1f3d;
+      --text-muted: #485d80;
+      --accent: #1d4ed8;
+      --accent-hover: #1e40af;
+      --accent-2: #d4e117;
+      --accent-contrast: #ffffff;
+      --border: #c9d7ee;
+      --court-primary: #2563eb;
+      --court-outer: #163b7a;
+    }
+
+    [data-theme="midnight"] {
+      --bg-page: #0b0f17;
+      --bg-surface: #131a26;
+      --bg-soft: #1d2738;
+      --bg-hover: #263349;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #ccff00;
+      --accent-hover: #b3e600;
+      --accent-2: #38bdf8;
+      --accent-contrast: #0b0f17;
+      --border: #263245;
+      --court-primary: #1f4f3c;
+      --court-outer: #0f1f1a;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    .surface { background: var(--bg-surface); border: 1px solid var(--border); }
+    .surface-soft { background: var(--bg-soft); }
+    .text-muted { color: var(--text-muted); }
+    .text-accent { color: var(--accent); }
+    .bg-accent { background: var(--accent); color: var(--accent-contrast); }
+    .bg-accent:hover { background: var(--accent-hover); }
+    .border-theme { border-color: var(--border); }
+
+    /* Chip styling */
+    .chip {
+      background: var(--bg-soft);
+      color: var(--text-main);
+      border: 1px solid transparent;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .chip:hover { background: var(--bg-hover); }
+    .chip.active {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      font-weight: 600;
+    }
+
+    /* Sidebar item */
+    .side-item {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      padding: 0.6rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-main);
+      transition: background 0.15s ease;
+      width: 100%;
+      text-align: left;
+    }
+    .side-item:hover { background: var(--bg-soft); }
+    .side-item.active {
+      background: var(--bg-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Video card hover */
+    .video-card:hover .thumb-img { transform: scale(1.04); }
+    .video-card .quick-actions { opacity: 0; transition: opacity 0.2s ease; }
+    .video-card:hover .quick-actions { opacity: 1; }
+
+    /* Line clamp */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Hide scrollbar for chip bar */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Animated Tennis Ball Rally inside Player */
+    @keyframes ballRally {
+      0%   { left: 16%; top: 32%; transform: scale(1); }
+      25%  { left: 82%; top: 68%; transform: scale(0.85); }
+      50%  { left: 18%; top: 72%; transform: scale(1.05); }
+      75%  { left: 80%; top: 28%; transform: scale(0.9); }
+      100% { left: 16%; top: 32%; transform: scale(1); }
+    }
+    @keyframes ballShadow {
+      0%   { left: 16%; top: 36%; }
+      25%  { left: 82%; top: 72%; }
+      50%  { left: 18%; top: 76%; }
+      75%  { left: 80%; top: 32%; }
+      100% { left: 16%; top: 36%; }
+    }
+    .rally-ball {
+      animation: ballRally 2.4s ease-in-out infinite;
+    }
+    .rally-paused .rally-ball {
+      animation-play-state: paused;
+    }
+
+    /* Shorts Snap Scroll */
+    .shorts-scroller {
+      height: calc(100vh - 110px);
+      min-height: 540px;
+      overflow-y: auto;
+      scroll-snap-type: y mandatory;
+    }
+    .short-card {
+      scroll-snap-align: start;
+      height: calc(100vh - 126px);
+      min-height: 520px;
+    }
+
+    /* Toast */
+    #toast-wrap {
+      position: fixed;
+      bottom: 4.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    @media (min-width: 768px) {
+      #toast-wrap { bottom: 1.5rem; left: 1.5rem; transform: none; align-items: flex-start; }
+    }
+    .toast {
+      background: #111827;
+      color: #f9fafb;
+      padding: 0.65rem 1.1rem;
+      border-radius: 0.75rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+      border-left: 3px solid var(--accent);
+    }
+
+    /* Thin scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== STICKY TOP NAVBAR ==================== -->
+  <header class="sticky top-0 z-50 h-14 px-3 sm:px-4 flex items-center justify-between gap-2 border-b border-theme" style="background: var(--bg-surface);">
+    <!-- Left: Menu toggle + Logo -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button onclick="toggleSidebar()" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition" aria-label="Toggle Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <button onclick="navigate('home')" class="flex items-center gap-2 text-left group">
+        <div class="w-8 h-8 rounded-full flex items-center justify-center shadow-sm relative" style="background: #d4e817;">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" stroke="#111827" stroke-width="2">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <path d="M5.5 7.5c3.5 2 3.5 7 0 9M18.5 7.5c-3.5 2-3.5 7 0 9" stroke-linecap="round"></path>
+          </svg>
+          <span class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-black text-white flex items-center justify-center text-[7px]">&#9654;</span>
+        </div>
+        <span class="font-extrabold text-lg tracking-tight hidden sm:inline">Court<span class="text-accent">Stream</span></span>
+      </button>
+    </div>
+
+    <!-- Center: Search Bar -->
+    <div class="flex-1 max-w-xl flex items-center mx-1 sm:mx-4">
+      <div class="w-full flex items-center rounded-full border border-theme overflow-hidden" style="background: var(--bg-page);">
+        <input id="search-input" type="text" oninput="handleSearch()" onkeydown="if(event.key==='Enter') handleSearch()" placeholder="Search matches, players, tournaments..." class="w-full bg-transparent px-4 py-1.5 text-sm outline-none" />
+        <button onclick="handleSearch()" class="px-4 py-1.5 border-l border-theme surface-soft hover:opacity-80 transition" aria-label="Search">
+          <i data-lucide="search" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Theme Switcher, Upload, Notifications, Avatar -->
+    <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <select id="theme-select" onchange="setTheme(this.value)" title="Court Surface Theme" class="text-xs font-semibold rounded-full surface-soft px-2.5 py-1.5 outline-none cursor-pointer border border-theme">
+        <option value="wimbledon">🌿 Grass</option>
+        <option value="clay">🧱 Clay</option>
+        <option value="usopen">🔵 Hard</option>
+        <option value="midnight">🌙 Night</option>
+      </select>
+
+      <button onclick="openUploadModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-accent text-xs font-bold shadow-sm transition">
+        <i data-lucide="video" class="w-4 h-4"></i>
+        <span class="hidden md:inline">Upload</span>
+      </button>
+
+      <button onclick="showToast('No new match alerts right now. You are all caught up!')" class="p-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition relative hidden sm:flex" aria-label="Notifications">
+        <i data-lucide="bell" class="w-5 h-5"></i>
+        <span class="w-2 h-2 rounded-full bg-red-500 absolute top-1.5 right-1.5"></span>
+      </button>
+
+      <button onclick="navigate('mychannel')" class="w-8 h-8 rounded-full bg-accent flex items-center justify-center font-bold text-xs shrink-0" title="My Channel">
+        TC
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== APP BODY (SIDEBAR + MAIN) ==================== -->
+  <div class="flex-1 flex relative">
+
+    <!-- Collapsible Left Sidebar -->
+    <aside id="sidebar" class="w-60 shrink-0 border-r border-theme p-3 overflow-y-auto h-[calc(100vh-3.5rem)] sticky top-14 hidden lg:flex flex-col gap-1" style="background: var(--bg-surface);">
+      <button class="side-item active" data-page="home" onclick="navigate('home')"><i data-lucide="home" class="w-4 h-4"></i> Home</button>
+      <button class="side-item" data-page="shorts" onclick="navigate('shorts')"><i data-lucide="zap" class="w-4 h-4"></i> Tennis Shorts</button>
+      <button class="side-item" data-page="subscriptions" onclick="navigate('subscriptions')"><i data-lucide="tv" class="w-4 h-4"></i> Subscriptions</button>
+
+      <hr class="my-2 border-theme" />
+      <div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">Library</div>
+      <button class="side-item" data-page="watchlater" onclick="navigate('watchlater')"><i data-lucide="clock" class="w-4 h-4"></i> Watch Later <span id="wl-count" class="ml-auto text-xs text-muted">0</span></button>
+      <button class="side-item" data-page="liked" onclick="navigate('liked')"><i data-lucide="thumbs-up" class="w-4 h-4"></i> Liked Videos <span id="liked-count" class="ml-auto text-xs text-muted">0</span></button>
+      <button class="side-item" data-page="history" onclick="navigate('history')"><i data-lucide="history" class="w-4 h-4"></i> History</button>
+      <button class="side-item" data-page="mychannel" onclick="navigate('mychannel')"><i data-lucide="user-circle" class="w-4 h-4"></i> My Channel</button>
+
+      <hr class="my-2 border-theme" />
+      <div class="px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-muted">Subscribed Channels</div>
+      <div id="sidebar-subs-list" class="space-y-0.5"></div>
+    </aside>
+
+    <!-- Mobile Sidebar Drawer Overlay -->
+    <div id="mobile-drawer" class="hidden fixed inset-0 z-50 bg-black/50 lg:hidden" onclick="toggleSidebar(false)">
+      <div class="w-64 h-full p-3 overflow-y-auto flex flex-col gap-1" style="background: var(--bg-surface);" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between px-2 pb-2 mb-1 border-b border-theme">
+          <span class="font-extrabold text-base">Court<span class="text-accent">Stream</span></span>
+          <button onclick="toggleSidebar(false)" class="p-1.5 rounded-full surface-soft"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <button class="side-item" onclick="navigate('home'); toggleSidebar(false)"><i data-lucide="home" class="w-4 h-4"></i> Home</button>
+        <button class="side-item" onclick="navigate('shorts'); toggleSidebar(false)"><i data-lucide="zap" class="w-4 h-4"></i> Tennis Shorts</button>
+        <button class="side-item" onclick="navigate('subscriptions'); toggleSidebar(false)"><i data-lucide="tv" class="w-4 h-4"></i> Subscriptions</button>
+        <button class="side-item" onclick="navigate('watchlater'); toggleSidebar(false)"><i data-lucide="clock" class="w-4 h-4"></i> Watch Later</button>
+        <button class="side-item" onclick="navigate('liked'); toggleSidebar(false)"><i data-lucide="thumbs-up" class="w-4 h-4"></i> Liked Videos</button>
+        <button class="side-item" onclick="navigate('history'); toggleSidebar(false)"><i data-lucide="history" class="w-4 h-4"></i> History</button>
+        <button class="side-item" onclick="navigate('mychannel'); toggleSidebar(false)"><i data-lucide="user-circle" class="w-4 h-4"></i> My Channel</button>
+      </div>
+    </div>
+
+    <!-- Main View Container -->
+    <main class="flex-1 min-w-0 pb-20 lg:pb-8">
+
+      <!-- 1. FEED VIEW (Home, Subscriptions, Watch Later, Liked, History, My Channel) -->
+      <section id="view-feed" class="p-3 sm:p-5 space-y-4">
+        <!-- Category Chips (shown on Home) -->
+        <div id="category-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+
+        <!-- View Heading (shown on filtered views) -->
+        <div id="feed-header" class="hidden flex items-center justify-between gap-2 pb-1">
+          <div>
+            <h1 id="feed-title" class="text-xl sm:text-2xl font-extrabold"></h1>
+            <p id="feed-subtitle" class="text-xs text-muted mt-0.5"></p>
+          </div>
+          <button id="feed-clear-btn" onclick="clearHistory()" class="hidden px-3 py-1.5 rounded-full surface-soft text-xs font-semibold hover:opacity-80">Clear History</button>
+        </div>
+
+        <!-- Responsive Video Grid -->
+        <div id="video-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-6"></div>
+      </section>
+
+      <!-- 2. WATCH PAGE VIEW -->
+      <section id="view-watch" class="hidden p-3 sm:p-5 max-w-[1440px] mx-auto">
+        <div id="watch-layout" class="grid lg:grid-cols-12 gap-5 items-start">
+          <!-- Left: Video Player + Info + Comments -->
+          <div id="watch-primary" class="lg:col-span-8 space-y-4"></div>
+          <!-- Right: Up Next Queue -->
+          <aside class="lg:col-span-4 space-y-3">
+            <div class="font-bold text-sm flex items-center justify-between">
+              <span>Up Next</span>
+              <span class="text-xs text-muted font-medium">Click to play</span>
+            </div>
+            <div id="up-next-list" class="space-y-2.5"></div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 3. TENNIS SHORTS VIEW (Vertical Snap Scroll) -->
+      <section id="view-shorts" class="hidden p-2 sm:p-4">
+        <div id="shorts-container" class="shorts-scroller max-w-md mx-auto space-y-4 pr-1"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation Bar -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 h-14 border-t border-theme flex items-center justify-around text-[10px] font-semibold" style="background: var(--bg-surface);">
+    <button onclick="navigate('home')" class="flex flex-col items-center gap-0.5 text-muted hover:text-accent"><i data-lucide="home" class="w-5 h-5"></i>Home</button>
+    <button onclick="navigate('shorts')" class="flex flex-col items-center gap-0.5 text-muted hover:text-accent"><i data-lucide="zap" class="w-5 h-5"></i>Shorts</button>
+    <button onclick="openUploadModal()" class="flex flex-col items-center justify-center w-10 h-10 rounded-full bg-accent shadow-md"><i data-lucide="plus" class="w-5 h-5"></i></button>
+    <button onclick="navigate('subscriptions')" class="flex flex-col items-center gap-0.5 text-muted hover:text-accent"><i data-lucide="tv" class="w-5 h-5"></i>Subs</button>
+    <button onclick="navigate('watchlater')" class="flex flex-col items-center gap-0.5 text-muted hover:text-accent"><i data-lucide="clock" class="w-5 h-5"></i>Later</button>
+  </nav>
+
+  <!-- ==================== UPLOAD VIDEO MODAL ==================== -->
+  <div id="upload-modal" class="hidden fixed inset-0 z-[70] bg-black/65 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="surface rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-extrabold flex items-center gap-2"><i data-lucide="upload-cloud" class="w-5 h-5 text-accent"></i> Creator Studio — Upload Video</h2>
+        <button onclick="closeUploadModal()" class="p-1.5 rounded-full surface-soft"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <input id="up-title" type="text" placeholder="Video Title (e.g., Epic 35-Shot Rally at Roland-Garros)" class="w-full surface-soft rounded-xl px-3.5 py-2.5 outline-none border border-theme" />
+        <input id="up-channel" type="text" placeholder="Channel Name (default: My Tennis Channel)" class="w-full surface-soft rounded-xl px-3.5 py-2.5 outline-none border border-theme" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <select id="up-category" class="surface-soft rounded-xl px-3 py-2.5 outline-none border border-theme">
+            <option>Grand Slams</option>
+            <option>Highlights</option>
+            <option>Rallies</option>
+            <option>Tutorials</option>
+            <option>Coaching</option>
+            <option>ATP/WTA</option>
+            <option>Classics</option>
+            <option>Podcasts</option>
+            <option>Gear Reviews</option>
+          </select>
+          <select id="up-surface" class="surface-soft rounded-xl px-3 py-2.5 outline-none border border-theme">
+            <option>Grass</option>
+            <option>Clay</option>
+            <option>Hard</option>
+            <option>Indoor</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="up-duration" type="text" placeholder="Duration (e.g., 12:45)" value="08:42" class="surface-soft rounded-xl px-3.5 py-2.5 outline-none border border-theme" />
+          <input id="up-thumb" type="text" placeholder="Thumbnail URL (optional)" class="surface-soft rounded-xl px-3.5 py-2.5 outline-none border border-theme" />
+        </div>
+        <textarea id="up-desc" rows="3" placeholder="Video description, match context, or coaching notes..." class="w-full surface-soft rounded-xl p-3.5 outline-none border border-theme resize-none"></textarea>
+        <button onclick="submitUpload()" class="w-full py-2.5 rounded-xl bg-accent font-bold text-sm shadow-sm">Publish to CourtStream</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-wrap"></div>
+
+  <script>
+    /* ============================================================
+       DATA & STATE (Persisted in localStorage)
+    ============================================================ */
+    const STORAGE_KEY = 'courtstream_state_v1';
+
+    const CATEGORIES = [
+      'All', 'Grand Slams', 'Highlights', 'Rallies', 'Tutorials',
+      'Coaching', 'ATP/WTA', 'Classics', 'Podcasts', 'Gear Reviews'
+    ];
+
+    const FALLBACK_THUMBS = [
+      'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=800&q=80',
+      'https://images.unsplash.com/photo-1542144582-1ba00456b5e3?auto=format&fit=crop&w=800&q=80'
+    ];
+
+    const DEFAULT_VIDEOS = [
+      {
+        id: 'v1', title: 'Wimbledon 2019 Final: Epic Fifth Set Tiebreak Highlights',
+        channel: 'Grand Slam Official', verified: true, subs: 2450000, category: 'Grand Slams',
+        surface: 'Grass', duration: '18:42', views: '8.4M views', date: '2 days ago', likes: 184200,
+        thumb: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+        desc: 'Relive every nerve-wracking match point, passing shot, and golden grass rally from the historic Wimbledon 2019 men’s singles final on Centre Court.'
+      },
+      {
+        id: 'v2', title: 'How Rafael Nadal Generates Insane Topspin on Clay',
+        channel: 'Nadal Clay Academy', verified: true, subs: 1280000, category: 'Tutorials',
+        surface: 'Clay', duration: '12:15', views: '2.1M views', date: '1 week ago', likes: 92400,
+        thumb: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
+        desc: 'Slow-motion biomechanics breakdown of the buggy-whip forehand, wrist lag, and heavy topspin bounce on Roland-Garros terracotta clay.'
+      },
+      {
+        id: 'v3', title: 'Roger Federer’s 25 Most Unbelievable Tweener & Net Points',
+        channel: 'Federer Vault', verified: true, subs: 3100000, category: 'Classics',
+        surface: 'Grass', duration: '15:08', views: '6.7M views', date: '3 weeks ago', likes: 245000,
+        thumb: 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=800&q=80',
+        desc: 'A curated archive of effortless half-volleys, SABRs, no-look passes, and velvet backhand flicks from the Maestro.'
+      },
+      {
+        id: 'v4', title: 'Djokovic Return Tactics: Neutralizing 140 MPH First Serves',
+        channel: 'Djokovic Tactics', verified: true, subs: 940000, category: 'Coaching',
+        surface: 'Hard', duration: '14:33', views: '1.3M views', date: '5 days ago', likes: 61200,
+        thumb: 'https://images.unsplash.com/photo-1542144582-1ba00456b5e3?auto=format&fit=crop&w=800&q=80',
+        desc: 'Split-step timing, compact backswing, and deep center-line targeting explained point-by-point.'
+      },
+      {
+        id: 'v5', title: 'Serena Williams Power Serve Blueprint — Footwork to Follow-Through',
+        channel: 'Serena Power Lab', verified: true, subs: 1620000, category: 'Tutorials',
+        surface: 'Hard', duration: '11:20', views: '3.2M views', date: '2 weeks ago', likes: 118500,
+        thumb: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80',
+        desc: 'Learn how Serena’s smooth ball toss and explosive knee drive produce one of the greatest serves in tennis history.'
+      },
+      {
+        id: 'v6', title: 'Carlos Alcaraz vs Jannik Sinner: Full US Open Night Session Rally Reel',
+        channel: 'ATP/WTA Pulse', verified: true, subs: 890000, category: 'Highlights',
+        surface: 'Hard', duration: '21:10', views: '4.5M views', date: '4 days ago', likes: 149000,
+        thumb: 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=800&q=80',
+        desc: 'Electric sliding forehands, drop-shot lobs, and roaring Arthur Ashe Stadium atmosphere under the midnight lights.'
+      },
+      {
+        id: 'v7', title: 'Top 50 Longest Baseline Rallies in Roland-Garros History',
+        channel: 'Serve & Volley HQ', verified: false, subs: 410000, category: 'Rallies',
+        surface: 'Clay', duration: '26:04', views: '1.9M views', date: '1 month ago', likes: 74300,
+        thumb: 'https://images.unsplash.com/photo-1560012057-4372e14c5085?auto=format&fit=crop&w=800&q=80',
+        desc: 'Pure endurance, heavy cross-court exchanges, and sliding defensive retrievals from Paris.'
+      },
+      {
+        id: 'v8', title: 'Tennis Insider Podcast #142: Inside the Mind of a Grand Slam Coach',
+        channel: 'Tennis Insider Podcast', verified: true, subs: 320000, category: 'Podcasts',
+        surface: 'Indoor', duration: '54:18', views: '284K views', date: '6 days ago', likes: 19400,
+        thumb: 'https://images.unsplash.com/photo-1599586120429-48281b6f0ece?auto=format&fit=crop&w=800&q=80',
+        desc: 'Deep conversation covering tournament travel, pre-match nerves, string tension choices, and developing young champions.'
+      },
+      {
+        id: 'v9', title: '2026 Pro Racket Shootout: Spin vs Control vs Power',
+        channel: 'String & Frame Lab', verified: false, subs: 215000, category: 'Gear Reviews',
+        surface: 'Hard', duration: '16:50', views: '490K views', date: '9 days ago', likes: 22100,
+        thumb: 'https://images.unsplash.com/photo-1617083934555-ac7b4d0c8be5?auto=format&fit=crop&w=800&q=80',
+        desc: 'TrackMan spin-rate and swingweight testing on the top four tour-level tennis rackets.'
+      },
+      {
+        id: 'v10', title: 'Iga Świątek’s Footwork & Inside-Out Forehand Mastery',
+        channel: 'ATP/WTA Pulse', verified: true, subs: 890000, category: 'ATP/WTA',
+        surface: 'Clay', duration: '13:45', views: '1.1M views', date: '1 week ago', likes: 51200,
+        thumb: 'https://images.unsplash.com/photo-1530915534664-4ac6423816b7?auto=format&fit=crop&w=800&q=80',
+        desc: 'Breaking down Iga’s explosive adjustment steps and dominant court positioning on red clay.'
+      },
+      {
+        id: 'v11', title: 'How to Fix Your Second Serve Under Pressure (3 Simple Drills)',
+        channel: 'Serve & Volley HQ', verified: false, subs: 410000, category: 'Coaching',
+        surface: 'Hard', duration: '09:55', views: '720K views', date: '3 weeks ago', likes: 38900,
+        thumb: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+        desc: 'Stop double-faulting on break points with reliable kick-serve brush drills you can practice alone.'
+      },
+      {
+        id: 'v12', title: 'Björn Borg vs John McEnroe: The Tiebreak That Shook Wimbledon',
+        channel: 'Federer Vault', verified: true, subs: 3100000, category: 'Classics',
+        surface: 'Grass', duration: '19:30', views: '3.9M views', date: '2 months ago', likes: 162000,
+        thumb: 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
+        desc: 'Ice vs Fire — revisiting the legendary 18–16 fourth-set tiebreak from the 1980 Wimbledon final.'
+      }
+    ];
+
+    const SHORTS_DATA = [
+      { id: 's1', title: 'Unbelievable Behind-the-Back Drop Shot Winner! 🔥', channel: 'ATP/WTA Pulse', views: '1.8M', likes: 142000, surface: 'Grass', color1: '#0f6b3a', color2: '#1a472a' },
+      { id: 's2', title: '142 MPH T-Serve Ace — Blink and You Miss It ⚡', channel: 'Serena Power Lab', views: '2.4M', likes: 210000, surface: 'Hard', color1: '#1d4ed8', color2: '#0f172a' },
+      { id: 's3', title: 'Nadal Sliding Defensive Lob on Match Point 🧱', channel: 'Nadal Clay Academy', views: '3.1M', likes: 295000, surface: 'Clay', color1: '#c84b28', color2: '#5c2010' },
+      { id: 's4', title: '35-Shot Midnight Rally — Pure Heart ❤️', channel: 'Grand Slam Official', views: '4.2M', likes: 380000, surface: 'Hard', color1: '#1e293b', color2: '#0b0f17' }
+    ];
+
+    let state = loadState();
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+        return {
+          theme: saved.theme || 'wimbledon',
+          subscriptions: saved.subscriptions || ['Grand Slam Official', 'Federer Vault'],
+          liked: saved.liked || [],
+          disliked: saved.disliked || [],
+          watchLater: saved.watchLater || [],
+          history: saved.history || [],
+          comments: saved.comments || {
+            v1: [
+              { id: 'c1', author: 'BaselineDreamer', text: 'Greatest match I have ever witnessed on grass. Still gives me chills!', likes: 142, time: '1 day ago' },
+              { id: 'c2', author: 'ServeMaster99', text: 'The tension in that final tiebreak was unreal.', likes: 64, time: '18 hours ago' }
+            ]
+          },
+          customVideos: saved.customVideos || []
+        };
+      } catch {
+        return { theme: 'wimbledon', subscriptions: ['Grand Slam Official'], liked: [], disliked: [], watchLater: [], history: [], comments: {}, customVideos: [] };
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      updateSidebarCounters();
+    }
+
+    let currentView = 'home';
+    let currentCategory = 'All';
+    let activeVideoId = null;
+    let isPlaying = true;
+    let isMuted = false;
+    let theaterMode = false;
+    let playSpeed = 1;
+    let playProgress = 28;
+    let progressTimer = null;
+
+    function getAllVideos() {
+      return [...state.customVideos, ...DEFAULT_VIDEOS];
+    }
+
+    function showToast(msg) {
+      const wrap = document.getElementById('toast-wrap');
+      const el = document.createElement('div');
+      el.className = 'toast';
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    /* ============================================================
+       THEME SWITCHER
+    ============================================================ */
+    function setTheme(theme) {
+      state.theme = theme;
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('theme-select').value = theme;
+      saveState();
+    }
+
+    /* ============================================================
+       NAVIGATION & SIDEBAR
+    ============================================================ */
+    function toggleSidebar(force) {
+      const isDesktop = window.innerWidth >= 1024;
+      if (isDesktop) {
+        const sb = document.getElementById('sidebar');
+        sb.classList.toggle('lg:flex');
+        sb.classList.toggle('hidden');
+      } else {
+        const d = document.getElementById('mobile-drawer');
+        if (typeof force === 'boolean') d.classList.toggle('hidden', !force);
+        else d.classList.toggle('hidden');
+      }
+    }
+
+    function navigate(page) {
+      currentView = page;
+      document.querySelectorAll('.side-item').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+      document.getElementById('view-feed').classList.add('hidden');
+      document.getElementById('view-watch').classList.add('hidden');
+      document.getElementById('view-shorts').classList.add('hidden');
+
+      if (page === 'shorts') {
+        document.getElementById('view-shorts').classList.remove('hidden');
+        renderShorts();
+      } else if (page === 'watch') {
+        document.getElementById('view-watch').classList.remove('hidden');
+      } else {
+        document.getElementById('view-feed').classList.remove('hidden');
+        renderFeed();
+      }
+      lucide.createIcons();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateSidebarCounters() {
+      document.getElementById('wl-count').textContent = state.watchLater.length;
+      document.getElementById('liked-count').textContent = state.liked.length;
+      const list = document.getElementById('sidebar-subs-list');
+      list.innerHTML = state.subscriptions.length
+        ? state.subscriptions.map(ch => `
+            <button onclick="document.getElementById('search-input').value='${ch.replace(/'/g,"\\'")}'; navigate('home'); handleSearch()" class="side-item text-xs py-1.5">
+              <span class="w-6 h-6 rounded-full bg-accent flex items-center justify-center text-[10px] font-bold shrink-0">${ch[0]}</span>
+              <span class="truncate">${ch}</span>
+            </button>
+          `).join('')
+        : '<div class="px-3 text-xs text-muted">No subscriptions yet.</div>';
+    }
+
+    /* ============================================================
+       CATEGORY CHIPS & SEARCH
+    ============================================================ */
+    function renderCategoryChips() {
+      const bar = document.getElementById('category-bar');
+      bar.innerHTML = CATEGORIES.map(cat => `
+        <button onclick="currentCategory='${cat}'; renderCategoryChips(); renderFeed()" class="chip ${currentCategory === cat ? 'active' : ''} px-3.5 py-1.5 rounded-full text-xs font-medium shrink-0">
+          ${cat}
+        </button>
+      `).join('');
+    }
+
+    function handleSearch() {
+      if (currentView !== 'home') navigate('home');
+      renderFeed();
+    }
+
+    function surfaceBadgeStyle(surface) {
+      if (surface === 'Grass') return 'bg-emerald-700 text-white';
+      if (surface === 'Clay') return 'bg-orange-700 text-white';
+      if (surface === 'Hard') return 'bg-blue-700 text-white';
+      return 'bg-slate-800 text-white';
+    }
+
+    /* ============================================================
+       RENDER FEED (Home / Subs / Watch Later / Liked / History / My Channel)
+    ============================================================ */
+    function renderFeed() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const catBar = document.getElementById('category-bar');
+      const header = document.getElementById('feed-header');
+      const title = document.getElementById('feed-title');
+      const sub = document.getElementById('feed-subtitle');
+      const clearBtn = document.getElementById('feed-clear-btn');
+
+      let list = getAllVideos();
+      clearBtn.classList.add('hidden');
+
+      if (currentView === 'home') {
+        catBar.classList.remove('hidden');
+        header.classList.add('hidden');
+        if (currentCategory !== 'All') list = list.filter(v => v.category === currentCategory);
+      } else {
+        catBar.classList.add('hidden');
+        header.classList.remove('hidden');
+        if (currentView === 'subscriptions') {
+          title.textContent = 'Subscriptions';
+          sub.textContent = `Latest videos from your ${state.subscriptions.length} subscribed tennis channels`;
+          list = list.filter(v => state.subscriptions.includes(v.channel));
+        } else if (currentView === 'watchlater') {
+          title.textContent = 'Watch Later';
+          sub.textContent = `${state.watchLater.length} saved matches & tutorials`;
+          list = list.filter(v => state.watchLater.includes(v.id));
+        } else if (currentView === 'liked') {
+          title.textContent = 'Liked Videos';
+          sub.textContent = `${state.liked.length} videos you applauded`;
+          list = list.filter(v => state.liked.includes(v.id));
+        } else if (currentView === 'history') {
+          title.textContent = 'Watch History';
+          sub.textContent = 'Recently watched tennis videos';
+          clearBtn.classList.remove('hidden');
+          list = state.history.map(id => getAllVideos().find(v => v.id === id)).filter(Boolean);
+        } else if (currentView === 'mychannel') {
+          title.textContent = 'My Channel — Creator Studio';
+          sub.textContent = `${state.customVideos.length} uploaded video(s)`;
+          list = state.customVideos;
+        }
+      }
+
+      if (q) {
+        list = list.filter(v =>
+          v.title.toLowerCase().includes(q) ||
+          v.channel.toLowerCase().includes(q) ||
+          v.category.toLowerCase().includes(q) ||
+          v.surface.toLowerCase().includes(q)
+        );
+      }
+
+      const grid = document.getElementById('video-grid');
+      if (!list.length) {
+        grid.innerHTML = `
+          <div class="col-span-full surface rounded-2xl p-10 text-center space-y-2">
+            <div class="text-3xl">🎾</div>
+            <div class="font-bold text-base">No videos found here yet</div>
+            <div class="text-xs text-muted">${currentView === 'mychannel' ? 'Click Upload to publish your first tennis video!' : 'Try clearing your search or exploring Home.'}</div>
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = list.map((v, i) => {
+        const saved = state.watchLater.includes(v.id);
+        return `
+          <article class="video-card flex flex-col gap-2.5 cursor-pointer group" onclick="openWatch('${v.id}')">
+            <div class="relative aspect-video rounded-xl overflow-hidden surface-soft">
+              <img src="${v.thumb}" onerror="this.src='${FALLBACK_THUMBS[i % FALLBACK_THUMBS.length]}'" alt="${v.title}" class="thumb-img w-full h-full object-cover transition duration-300" />
+              <span class="absolute bottom-2 right-2 bg-black/80 text-white text-[11px] font-bold px-1.5 py-0.5 rounded">${v.duration}</span>
+              <span class="absolute top-2 left-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shadow ${surfaceBadgeStyle(v.surface)}">${v.surface}</span>
+              <button onclick="event.stopPropagation(); toggleWatchLater('${v.id}')" title="${saved ? 'Remove from Watch Later' : 'Save to Watch Later'}" class="quick-actions absolute top-2 right-2 w-8 h-8 rounded-full bg-black/75 text-white flex items-center justify-center hover:bg-black transition">
+                <i data-lucide="${saved ? 'check' : 'clock'}" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="flex gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-accent flex items-center justify-center text-xs font-extrabold shrink-0">${v.channel[0]}</div>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-bold text-sm leading-snug line-clamp-2 group-hover:text-accent transition">${v.title}</h3>
+                <div class="text-xs text-muted mt-1 flex items-center gap-1">
+                  <span class="truncate">${v.channel}</span>
+                  ${v.verified ? '<span class="text-accent font-bold" title="Verified">✔</span>' : ''}
+                </div>
+                <div class="text-xs text-muted">${v.views} &bull; ${v.date}</div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function toggleWatchLater(id) {
+      const idx = state.watchLater.indexOf(id);
+      if (idx >= 0) {
+        state.watchLater.splice(idx, 1);
+        showToast('Removed from Watch Later');
+      } else {
+        state.watchLater.push(id);
+        showToast('Saved to Watch Later');
+      }
+      saveState();
+      if (currentView === 'watch') renderWatchPage();
+      else renderFeed();
+    }
+
+    function clearHistory() {
+      state.history = [];
+      saveState();
+      renderFeed();
+      showToast('Watch history cleared');
+    }
+
+    /* ============================================================
+       WATCH PAGE & INTERACTIVE TENNIS COURT PLAYER
+    ============================================================ */
+    function openWatch(id) {
+      activeVideoId = id;
+      isPlaying = true;
+      playProgress = 12;
+      state.history = [id, ...state.history.filter(x => x !== id)].slice(0, 30);
+      saveState();
+      navigate('watch');
+      renderWatchPage();
+      startProgressLoop();
+    }
+
+    function startProgressLoop() {
+      if (progressTimer) clearInterval(progressTimer);
+      progressTimer = setInterval(() => {
+        if (currentView === 'watch' && isPlaying) {
+          playProgress = (playProgress + 0.4 * playSpeed) % 100;
+          const bar = document.getElementById('player-progress');
+          if (bar) bar.value = playProgress;
+        }
+      }, 300);
+    }
+
+    function renderWatchPage() {
+      const all = getAllVideos();
+      const v = all.find(x => x.id === activeVideoId) || all[0];
+      if (!v) return;
+      activeVideoId = v.id;
+
+      const isLiked = state.liked.includes(v.id);
+      const isDisliked = state.disliked.includes(v.id);
+      const isSub = state.subscriptions.includes(v.channel);
+      const isSaved = state.watchLater.includes(v.id);
+      const comments = state.comments[v.id] || [];
+
+      const primary = document.getElementById('watch-primary');
+      primary.className = theaterMode ? 'lg:col-span-12 space-y-4' : 'lg:col-span-8 space-y-4';
+
+      primary.innerHTML = `
+        <!-- Interactive CourtStream Player Simulation -->
+        <div class="rounded-2xl overflow-hidden shadow-lg relative aspect-video flex flex-col justify-between text-white ${isPlaying ? '' : 'rally-paused'}" style="background: var(--court-outer);" id="court-player-box">
+          <!-- Animated Tennis Court Canvas SVG -->
+          <div class="absolute inset-4 sm:inset-8 rounded-lg border-2 border-white/80 overflow-hidden" style="background: var(--court-primary);">
+            <div class="absolute inset-y-0 left-1/2 -translate-x-1/2 w-0.5 bg-white/85"></div>
+            <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-0.5 bg-white/40"></div>
+            <div class="absolute inset-y-[15%] left-[18%] right-[18%] border-2 border-white/65"></div>
+            <!-- Live Animated Tennis Ball -->
+            <div class="rally-ball absolute w-4 h-4 sm:w-5 sm:h-5 rounded-full shadow-lg border border-black/20" style="background: #d4ff1f;"></div>
+          </div>
+
+          <!-- Top Player Overlay -->
+          <div class="relative z-10 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/65 to-transparent text-xs">
+            <span class="px-2.5 py-1 rounded-full bg-black/50 font-bold uppercase">${v.surface} Court &bull; Live Rally Sim</span>
+            <span class="px-2.5 py-1 rounded-full bg-emerald-500/80 font-bold">${isPlaying ? '● PLAYING' : 'PAUSED'}</span>
+          </div>
+
+          <!-- Center Play/Pause Overlay -->
+          <button onclick="isPlaying=!isPlaying; renderWatchPage()" class="relative z-10 self-center w-16 h-16 rounded-full bg-black/55 hover:bg-black/75 flex items-center justify-center backdrop-blur-sm transition hover:scale-105">
+            <i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-8 h-8"></i>
+          </button>
+
+          <!-- Bottom Controls Bar -->
+          <div class="relative z-10 px-4 pb-3 pt-6 bg-gradient-to-t from-black/85 to-transparent space-y-2">
+            <input id="player-progress" type="range" min="0" max="100" value="${playProgress}" oninput="playProgress=Number(this.value)" class="w-full accent-lime-400 cursor-pointer h-1.5" />
+            <div class="flex items-center justify-between text-xs">
+              <div class="flex items-center gap-3">
+                <button onclick="isPlaying=!isPlaying; renderWatchPage()" class="hover:text-lime-300"><i data-lucide="${isPlaying ? 'pause' : 'play'}" class="w-4 h-4"></i></button>
+                <button onclick="isMuted=!isMuted; renderWatchPage()" class="hover:text-lime-300"><i data-lucide="${isMuted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i></button>
+                <span>${v.duration}</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <select onchange="playSpeed=Number(this.value); showToast('Speed: '+this.value+'x')" class="bg-black/60 text-white rounded px-1.5 py-0.5 outline-none text-[11px] font-bold">
+                  <option value="0.5" ${playSpeed===0.5?'selected':''}>0.5x</option>
+                  <option value="1" ${playSpeed===1?'selected':''}>1x</option>
+                  <option value="1.5" ${playSpeed===1.5?'selected':''}>1.5x</option>
+                  <option value="2" ${playSpeed===2?'selected':''}>2x</option>
+                </select>
+                <button onclick="theaterMode=!theaterMode; renderWatchPage()" title="Theater Mode" class="hover:text-lime-300"><i data-lucide="rectangle-horizontal" class="w-4 h-4"></i></button>
+                <button onclick="toggleFullscreen()" title="Fullscreen" class="hover:text-lime-300"><i data-lucide="maximize" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Title & Action Row -->
+        <div class="space-y-3">
+          <h1 class="text-xl sm:text-2xl font-extrabold leading-snug">${v.title}</h1>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- Channel Info + Subscribe -->
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-accent flex items-center justify-center font-extrabold text-sm">${v.channel[0]}</div>
+              <div>
+                <div class="font-bold text-sm flex items-center gap-1">${v.channel} ${v.verified ? '<span class="text-accent">✔</span>' : ''}</div>
+                <div class="text-xs text-muted">${(v.subs + (isSub ? 1 : 0)).toLocaleString()} subscribers</div>
+              </div>
+              <button onclick="toggleSubscribe('${v.channel.replace(/'/g,"\\'")}')" class="ml-2 px-4 py-2 rounded-full text-xs font-bold transition ${isSub ? 'surface-soft text-main' : 'bg-accent'}">
+                ${isSub ? 'Subscribed ✓' : 'Subscribe'}
+              </button>
+            </div>
+
+            <!-- Like / Dislike / Share / Save -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center rounded-full surface-soft overflow-hidden text-xs font-bold">
+                <button onclick="toggleLike('${v.id}')" class="px-3.5 py-2 flex items-center gap-1.5 hover:opacity-80 ${isLiked ? 'text-accent' : ''}">
+                  <i data-lucide="thumbs-up" class="w-4 h-4"></i> ${(v.likes + (isLiked ? 1 : 0)).toLocaleString()}
+                </button>
+                <span class="w-px h-4 border-r border-theme"></span>
+                <button onclick="toggleDislike('${v.id}')" class="px-3 py-2 hover:opacity-80 ${isDisliked ? 'text-red-500' : ''}">
+                  <i data-lucide="thumbs-down" class="w-4 h-4"></i>
+                </button>
+              </div>
+              <button onclick="shareVideo('${v.id}')" class="px-3.5 py-2 rounded-full surface-soft text-xs font-bold flex items-center gap-1.5 hover:opacity-80">
+                <i data-lucide="share-2" class="w-4 h-4"></i> Share
+              </button>
+              <button onclick="toggleWatchLater('${v.id}')" class="px-3.5 py-2 rounded-full surface-soft text-xs font-bold flex items-center gap-1.5 hover:opacity-80 ${isSaved ? 'text-accent' : ''}">
+                <i data-lucide="${isSaved ? 'check' : 'clock'}" class="w-4 h-4"></i> ${isSaved ? 'Saved' : 'Watch Later'}
+              </button>
+            </div>
+          </div>
+
+          <!-- Description Box -->
+          <div class="surface-soft rounded-xl p-3.5 text-sm space-y-1">
+            <div class="font-bold text-xs">${v.views} &bull; ${v.date} &bull; #${v.category} #${v.surface}</div>
+            <p class="leading-relaxed">${v.desc}</p>
+          </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="space-y-4 pt-2">
+          <div class="font-bold text-base">${comments.length} Comments</div>
+          <div class="flex gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-accent flex items-center justify-center text-xs font-bold shrink-0">TC</div>
+            <div class="flex-1 flex gap-2">
+              <input id="new-comment-input" type="text" onkeydown="if(event.key==='Enter') addComment('${v.id}')" placeholder="Add a comment..." class="flex-1 bg-transparent border-b border-theme py-1.5 text-sm outline-none focus:border-emerald-500" />
+              <button onclick="addComment('${v.id}')" class="px-4 py-1.5 rounded-full bg-accent text-xs font-bold shrink-0">Comment</button>
+            </div>
+          </div>
+          <div class="space-y-3">
+            ${comments.map(c => `
+              <div class="flex gap-3 text-sm">
+                <div class="w-8 h-8 rounded-full surface-soft flex items-center justify-center font-bold text-xs shrink-0">${c.author[0]}</div>
+                <div class="space-y-0.5">
+                  <div class="text-xs"><strong class="mr-1.5">${c.author}</strong><span class="text-muted">${c.time}</span></div>
+                  <p class="text-sm">${c.text}</p>
+                  <button onclick="likeComment('${v.id}','${c.id}')" class="text-xs text-muted hover:text-accent font-semibold pt-0.5">👍 ${c.likes}</button>
+                </div>
+              </div>
+            `).join('') || '<div class="text-xs text-muted">Be the first to comment on this match!</div>'}
+          </div>
+        </div>
+      `;
+
+      // Right sidebar Up Next
+      document.getElementById('up-next-list').innerHTML = all.filter(x => x.id !== v.id).map((item, i) => `
+        <button onclick="openWatch('${item.id}')" class="w-full text-left flex gap-2.5 group">
+          <div class="w-36 aspect-video rounded-lg overflow-hidden shrink-0 relative surface-soft">
+            <img src="${item.thumb}" onerror="this.src='${FALLBACK_THUMBS[i % FALLBACK_THUMBS.length]}'" class="w-full h-full object-cover group-hover:scale-105 transition" />
+            <span class="absolute bottom-1 right-1 bg-black/80 text-white text-[10px] font-bold px-1 rounded">${item.duration}</span>
+          </div>
+          <div class="min-w-0 flex-1 space-y-0.5">
+            <div class="font-bold text-xs leading-snug line-clamp-2 group-hover:text-accent transition">${item.title}</div>
+            <div class="text-[11px] text-muted">${item.channel}</div>
+            <div class="text-[11px] text-muted">${item.views}</div>
+          </div>
+        </button>
+      `).join('');
+
+      lucide.createIcons();
+    }
+
+    function toggleFullscreen() {
+      const box = document.getElementById('court-player-box');
+      if (!document.fullscreenElement && box.requestFullscreen) box.requestFullscreen().catch(() => {});
+      else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+    }
+
+    function toggleSubscribe(ch) {
+      const idx = state.subscriptions.indexOf(ch);
+      if (idx >= 0) { state.subscriptions.splice(idx, 1); showToast(`Unsubscribed from ${ch}`); }
+      else { state.subscriptions.push(ch); showToast(`Subscribed to ${ch}!`); }
+      saveState();
+      renderWatchPage();
+    }
+
+    function toggleLike(id) {
+      const idx = state.liked.indexOf(id);
+      if (idx >= 0) state.liked.splice(idx, 1);
+      else { state.liked.push(id); state.disliked = state.disliked.filter(x => x !== id); }
+      saveState();
+      renderWatchPage();
+    }
+
+    function toggleDislike(id) {
+      const idx = state.disliked.indexOf(id);
+      if (idx >= 0) state.disliked.splice(idx, 1);
+      else { state.disliked.push(id); state.liked = state.liked.filter(x => x !== id); }
+      saveState();
+      renderWatchPage();
+    }
+
+    function shareVideo(id) {
+      const dummy = document.createElement('input');
+      dummy.value = `${location.href.split('#')[0]}#watch=${id}`;
+      document.body.appendChild(dummy);
+      dummy.select();
+      try { document.execCommand('copy'); } catch {}
+      document.body.removeChild(dummy);
+      showToast('Video link copied to clipboard!');
+    }
+
+    function addComment(vidId) {
+      const inp = document.getElementById('new-comment-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      state.comments[vidId] = state.comments[vidId] || [];
+      state.comments[vidId].unshift({ id: 'c-' + Date.now(), author: 'You (CourtStream)', text, likes: 1, time: 'Just now' });
+      saveState();
+      renderWatchPage();
+      showToast('Comment posted!');
+    }
+
+    function likeComment(vidId, cid) {
+      const c = (state.comments[vidId] || []).find(x => x.id === cid);
+      if (c) { c.likes++; saveState(); renderWatchPage(); }
+    }
+
+    /* ============================================================
+       TENNIS SHORTS (Vertical Snap-Scrolling Feed)
+    ============================================================ */
+    function renderShorts() {
+      const wrap = document.getElementById('shorts-container');
+      wrap.innerHTML = SHORTS_DATA.map(s => {
+        const liked = state.liked.includes(s.id);
+        const sub = state.subscriptions.includes(s.channel);
+        return `
+          <div class="short-card rounded-2xl overflow-hidden relative flex flex-col justify-end p-5 text-white shadow-xl" style="background: linear-gradient(160deg, ${s.color1}, ${s.color2});">
+            <span class="absolute top-4 left-4 text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-black/45">${s.surface} Short</span>
+            <div class="absolute right-3 bottom-20 flex flex-col gap-3 items-center">
+              <button onclick="toggleShortLike('${s.id}')" class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-sm flex flex-col items-center justify-center text-[10px] font-bold hover:scale-105 transition">
+                <i data-lucide="thumbs-up" class="w-4 h-4 ${liked ? 'text-lime-300' : ''}"></i>
+                <span>${(s.likes + (liked ? 1 : 0)).toLocaleString()}</span>
+              </button>
+              <button onclick="showToast('Link copied!')" class="w-11 h-11 rounded-full bg-black/40 backdrop-blur-sm flex items-center justify-center hover:scale-105 transition"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+            </div>
+            <div class="pr-14 space-y-2">
+              <div class="font-extrabold text-lg leading-snug">${s.title}</div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="font-bold">${s.channel}</span>
+                <button onclick="toggleShortSub('${s.channel}')" class="px-3 py-1 rounded-full text-[11px] font-bold ${sub ? 'bg-white/25' : 'bg-white text-slate-950'}">${sub ? 'Subscribed' : 'Subscribe'}</button>
+              </div>
+              <div class="text-[11px] text-white/75">${s.views} views &bull; Scroll down for next rally ↓</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function toggleShortLike(id) {
+      const idx = state.liked.indexOf(id);
+      if (idx >= 0) state.liked.splice(idx, 1);
+      else state.liked.push(id);
+      saveState();
+      renderShorts();
+    }
+    function toggleShortSub(ch) {
+      const idx = state.subscriptions.indexOf(ch);
+      if (idx >= 0) state.subscriptions.splice(idx, 1);
+      else state.subscriptions.push(ch);
+      saveState();
+      renderShorts();
+    }
+
+    /* ============================================================
+       UPLOAD & CREATOR STUDIO MODAL
+    ============================================================ */
+    function openUploadModal() { document.getElementById('upload-modal').classList.remove('hidden'); lucide.createIcons(); }
+    function closeUploadModal() { document.getElementById('upload-modal').classList.add('hidden'); }
+
+    function submitUpload() {
+      const title = document.getElementById('up-title').value.trim();
+      const channel = document.getElementById('up-channel').value.trim() || 'My Tennis Channel';
+      const category = document.getElementById('up-category').value;
+      const surface = document.getElementById('up-surface').value;
+      const duration = document.getElementById('up-duration').value.trim() || '08:42';
+      const thumb = document.getElementById('up-thumb').value.trim() || FALLBACK_THUMBS[Math.floor(Math.random() * FALLBACK_THUMBS.length)];
+      const desc = document.getElementById('up-desc').value.trim() || 'Uploaded via CourtStream Creator Studio.';
+
+      if (!title) return showToast('Please enter a video title.');
+
+      state.customVideos.unshift({
+        id: 'uv-' + Date.now(), title, channel, verified: true, subs: 1200,
+        category, surface, duration, views: '1 view', date: 'Just now', likes: 1, thumb, desc
+      });
+      saveState();
+      closeUploadModal();
+      document.getElementById('up-title').value = '';
+      document.getElementById('up-desc').value = '';
+      navigate('home');
+      showToast('Video published live to CourtStream!');
+    }
+
+    /* ============================================================
+       INIT
+    ============================================================ */
+    window.onload = () => {
+      setTheme(state.theme || 'wimbledon');
+      renderCategoryChips();
+      updateSidebarCounters();
+      renderFeed();
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
